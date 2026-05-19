@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time-Space Pinball - Level System</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        
+        .game-container {
+            position: relative;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Main menu specific styles - minimalist */
+        #mainMenu {
+            background: transparent;
+            border-radius: 0;
+            padding: 40px;
+            box-shadow: none;
+            backdrop-filter: none;
+        }
+        
+        #mainMenu .game-container {
+            background: transparent;
+            box-shadow: none;
+            backdrop-filter: none;
+        }
+        
+        /* Background demo canvas for main menu only */
+        #demoCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            opacity: 0.3;
+            z-index: -1;
+            display: none;
+        }
+        
+        body.main-menu {
+            background: #0a0a0a;
+        }
+        
+        body.main-menu .game-container {
+            background: transparent;
+            box-shadow: none;
+            backdrop-filter: none;
+            border-radius: 0;
+        }
+        
+        body.main-menu #demoCanvas {
+            display: block;
+        }
+        
+        /* Main menu title - minimalist */
+        body.main-menu h1 {
+            font-size: 3.5rem;
+            font-weight: 300;
+            letter-spacing: -2px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+        }
+        
+        body.main-menu .subtitle {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #888;
+            margin-bottom: 50px;
+            letter-spacing: 1px;
+        }
+        
+        /* Main menu buttons - minimalist */
+        body.main-menu .menu-button {
+            background: transparent;
+            border: 1px solid #333;
+            color: #ffffff;
+            padding: 16px 32px;
+            font-size: 16px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+            box-shadow: none;
+        }
+        
+        body.main-menu .menu-button:hover {
+            border-color: #666;
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-1px);
+            box-shadow: none;
+        }
+        
+        /* Regular styles for other screens */
+        h1 {
+            color: #ffffff;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-size: 2.5em;
+        }
+        
+        h2 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #e0e0e0;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+        
+        canvas {
+            border: 3px solid #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            background: #000011;
+        }
+        
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .menu-button {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .menu-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .creator-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #e0e0e0;
+            padding: 8px 16px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            letter-spacing: 0.5px;
+        }
+        
+        .creator-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
+        }
+        
+        body.main-menu .creator-button {
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+        }
+        
+        body.main-menu .creator-button:hover {
+            border-color: #666;
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+        }
+        
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .level-button {
+            background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            color: white;
+            padding: 20px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 60px;
+        }
+        
+        .level-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .level-button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .back-button {
+            background: linear-gradient(45deg, #ff6b6b 0%, #ee5a24 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        
+        .game-ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .pause-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #666;
+            color: white;
+            padding: 8px 12px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .pause-button:hover {
+            background: rgba(0, 0, 0, 0.9);
+            border-color: #999;
+        }
+        
+        .pause-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1500;
+            backdrop-filter: blur(5px);
+        }
+        
+        .pause-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .pause-title {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #ffffff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .victory-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .victory-title {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #ffff00;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Background demo canvas for main menu -->
+        <canvas id="demoCanvas" width="1000" height="600"></canvas>
+        
+        <!-- Main Menu -->
+        <div id="mainMenu" class="screen">
+            <h1>Time-Space Pinball</h1>
+            <div class="subtitle">Physics Puzzle Adventure</div>
+            
+            <div class="menu">
+                <button class="menu-button" onclick="showLevelSelect()">Start Game</button>
+                <button class="menu-button" onclick="showSettings()">Settings</button>
+                <button class="menu-button" onclick="showIntroduction()">Game Guide</button>
+                <button class="menu-button" onclick="showHighScores()">High Scores</button>
+            </div>
+            <div style="position: absolute; bottom: 20px; right: 20px;">
+                <button class="creator-button" onclick="showCreator()">Creator</button>
+            </div>
+        </div>
+        
+        <!-- Level Select -->
+        <div id="levelSelect" class="screen hidden">
+            <h2>Select Level</h2>
+            <div class="level-grid">
+                <button class="level-button" onclick="startLevel(1)">Level 1</button>
+                <button class="level-button" onclick="startLevel(2)">Level 2</button>
+                <button class="level-button" onclick="startLevel(3)">Level 3</button>
+                <button class="level-button" onclick="startLevel(4)">Level 4</button>
+                <button class="level-button" onclick="startLevel(5)">Level 5</button>
+            </div>
+            <button class="back-button" onclick="showMainMenu()">Back to Menu</button>
+        </div>
+        
+        <!-- Settings -->
+        <div id="settings" class="screen hidden">
+            <h2>Settings</h2>
+            <p>Music Volume: <input type="range" min="0" max="100" value="50" id="musicVolume" oninput="updateMusicVolume(this.value)"></p>
+            <p>Sound Effects: <input type="range" min="0" max="100" value="50" id="sfxVolume" oninput="updateSfxVolume(this.value)"></p>
+            <button class="back-button" onclick="showMainMenu()">Back to Menu</button>
+        </div>
+        
+        <!-- Introduction -->
+        <div id="introduction" class="screen hidden">
+            <h2>Game Guide</h2>
+            <div style="text-align: left; max-width: 600px; margin: 0 auto;">
+                <p><strong>Objective:</strong> Collect all stars in each level</p>
+                <p><strong>Controls:</strong></p>
+                <ul>
+                    <li>Press 1: Time Field (Blue) - Slows time, enhances other fields</li>
+                    <li>Press 2: Gravity Field (Red) - Attracts ball to center</li>
+                    <li>Press 3: Boost Field (Purple) - Instantly accelerates ball</li>
+                    <li>Mouse Click: Place selected field</li>
+                </ul>
+                <p><strong>Physics Rules:</strong></p>
+                <ul>
+                    <li>Ball moves in zero gravity environment</li>
+                    <li>Wall collisions reduce speed by 10%, but never below initial speed</li>
+                    <li>Gravity field is less effective at high speeds</li>
+                    <li>Time field enhances all other field effects by 5x</li>
+                </ul>
+            </div>
+            <button class="back-button" onclick="showMainMenu()">Back to Menu</button>
+        </div>
+        
+        <!-- High Scores -->
+        <div id="highScores" class="screen hidden">
+            <h2>High Scores</h2>
+            <div id="scoreList">
+                <p>1. Player A - Level 5 - 2:30</p>
+                <p>2. Player B - Level 4 - 1:45</p>
+                <p>3. Player C - Level 3 - 3:12</p>
+            </div>
+            <button class="back-button" onclick="showMainMenu()">Back to Menu</button>
+        </div>
+        
+        <!-- Creator -->
+        <div id="creator" class="screen hidden">
+            <h2>Sonnet 76</h2>
+            <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+                <div style="font-family: 'Georgia', serif; font-size: 1.2em; line-height: 1.8; color: #f0f0f0; text-align: left; margin: 30px 0;">
+                    <p>Why is my verse so barren of new pride,</p>
+                    <p>So far from variation or quick change?</p>
+                    <p>Why with the time do I not glance aside</p>
+                    <p>To new-found methods and to compounds strange?</p>
+                    <br>
+                    <p>Why write I still all one, ever the same,</p>
+                    <p>And keep invention in a noted weed,</p>
+                    <p>That every word doth almost tell my name,</p>
+                    <p>Showing their birth and where they did proceed?</p>
+                    <br>
+                    <p>O, know, sweet love, I always write of you,</p>
+                    <p>And you and love are still my argument;</p>
+                    <p>So all my best is dressing old words new,</p>
+                    <p>Spending again what is already spent:</p>
+                    <br>
+                    <p>For as the sun is daily new and old,</p>
+                    <p>So is my love still telling what is told.</p>
+                </div>
+                
+                <div style="margin-top: 20px; color: #888; font-size: 0.9em;">
+                    ¡ª William Shakespeare
+                </div>
+                
+                <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1); color: #aaa; font-size: 0.8em;">
+                    Game Creator: JackChen
+                </div>
+            </div>
+            <button class="back-button" onclick="showMainMenu()">Back to Menu</button>
+        </div>
+        
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen hidden">
+            <canvas id="gameCanvas" width="1000" height="600"></canvas>
+            <div class="game-ui">
+                <div>Level: <span id="currentLevel">1</span></div>
+                <div>Stars: <span id="starsCollected">0</span>/<span id="totalStars">1</span></div>
+                <div>Time: <span id="gameTime">00:00</span></div>
+            </div>
+            <button class="pause-button" onclick="togglePause()">|| Pause</button>
+            <button class="back-button" onclick="showLevelSelect()">Back to Levels</button>
+        </div>
+    </div>
+    
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="pause-overlay hidden">
+        <div class="pause-panel">
+            <div class="pause-title">Game Paused</div>
+            <p>Press ESC or click Resume to continue</p>
+            <div class="menu">
+                <button class="menu-button" onclick="togglePause()">Resume Game</button>
+                <button class="menu-button" onclick="restartLevel()">Restart Level</button>
+                <button class="menu-button" onclick="showLevelSelect()">Back to Levels</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Victory Overlay -->
+    <div id="victoryOverlay" class="victory-overlay hidden">
+        <div class="victory-panel">
+            <div class="victory-title">Victory!</div>
+            <p>Congratulations! Level <span id="completedLevel">1</span> completed!</p>
+            <p>Time: <span id="completionTime">00:00</span></p>
+            <div class="menu">
+                <button class="menu-button" onclick="showLevelSelect()">Back to Levels</button>
+                <button class="menu-button" onclick="nextLevel()">Next Level</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Game State Management
+        let currentScreen = 'mainMenu';
+        let currentLevel = 1;
+        let gameStartTime = 0;
+        let gameEngine = null;
+        let demoEngine = null;
+        let isPaused = false;
+        let pauseStartTime = 0;
+        let totalPausedTime = 0;
+        
+        // Audio System
+        class AudioManager {
+            constructor() {
+                this.audioContext = null;
+                this.musicVolume = 0.5;
+                this.sfxVolume = 0.5;
+                this.backgroundMusic = null;
+                this.sounds = {};
+                this.init();
+            }
+            
+            init() {
+                // Try to create audio context immediately
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.createSounds();
+                    this.startBackgroundMusic();
+                } catch (e) {
+                    // If immediate creation fails, fall back to user interaction
+                    document.addEventListener('click', () => {
+                        if (!this.audioContext) {
+                            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                            this.createSounds();
+                            this.startBackgroundMusic();
+                        }
+                    }, { once: true });
+                }
+                
+                // Also try to resume audio context on any user interaction
+                document.addEventListener('click', () => {
+                    if (this.audioContext && this.audioContext.state === 'suspended') {
+                        this.audioContext.resume();
+                    }
+                });
+            }
+            
+            createSounds() {
+                // Create synthetic sounds using Web Audio API
+                this.createSound('click', 800, 0.1, 'sine');
+                this.createSound('bounce', 400, 0.15, 'square');
+                this.createSound('collect', 600, 0.2, 'triangle');
+                this.createSound('victory', 800, 0.5, 'sine');
+                this.createSound('wall_break', 200, 0.3, 'square');
+                
+                // Different sounds for different field types
+                this.createSound('field_time', 450, 0.2, 'sine');      // Blue - Time field (ethereal)
+                this.createSound('field_gravity', 300, 0.15, 'sawtooth'); // Red - Gravity field (heavy)
+                this.createSound('field_boost', 600, 0.1, 'triangle');    // Purple - Boost field (energetic)
+            }
+            
+            createSound(name, frequency, duration, waveType = 'sine') {
+                this.sounds[name] = { frequency, duration, waveType };
+            }
+            
+            playSound(name) {
+                if (!this.audioContext || this.sfxVolume === 0) return;
+                
+                const sound = this.sounds[name];
+                if (!sound) return;
+                
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                const filterNode = this.audioContext.createBiquadFilter();
+                
+                oscillator.connect(filterNode);
+                filterNode.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.type = sound.waveType;
+                
+                // Special effects for different field types
+                if (name === 'field_time') {
+                    // Time field: ethereal, rising pitch
+                    oscillator.frequency.setValueAtTime(sound.frequency, this.audioContext.currentTime);
+                    oscillator.frequency.linearRampToValueAtTime(sound.frequency * 1.5, this.audioContext.currentTime + sound.duration);
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(2000, this.audioContext.currentTime);
+                } else if (name === 'field_gravity') {
+                    // Gravity field: heavy, falling pitch
+                    oscillator.frequency.setValueAtTime(sound.frequency, this.audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(sound.frequency * 0.7, this.audioContext.currentTime + sound.duration);
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(800, this.audioContext.currentTime);
+                } else if (name === 'field_boost') {
+                    // Boost field: energetic, quick burst
+                    oscillator.frequency.setValueAtTime(sound.frequency, this.audioContext.currentTime);
+                    oscillator.frequency.linearRampToValueAtTime(sound.frequency * 2, this.audioContext.currentTime + 0.05);
+                    filterNode.type = 'highpass';
+                    filterNode.frequency.setValueAtTime(200, this.audioContext.currentTime);
+                } else {
+                    oscillator.frequency.setValueAtTime(sound.frequency, this.audioContext.currentTime);
+                    filterNode.type = 'lowpass';
+                    filterNode.frequency.setValueAtTime(1000, this.audioContext.currentTime);
+                }
+                
+                gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(this.sfxVolume * 0.3, this.audioContext.currentTime + 0.01);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + sound.duration);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + sound.duration);
+            }
+            
+            startBackgroundMusic() {
+                if (!this.audioContext || this.musicVolume === 0) return;
+                
+                // Create ambient background music
+                this.createAmbientMusic();
+            }
+            
+            createAmbientMusic() {
+                // Create a longer, more continuous ambient loop with faster rhythm
+                const playChord = (frequencies, delay = 0, duration = 3) => {
+                    setTimeout(() => {
+                        if (!this.audioContext || this.musicVolume === 0) return;
+                        
+                        frequencies.forEach((frequency, index) => {
+                            const oscillator = this.audioContext.createOscillator();
+                            const gainNode = this.audioContext.createGain();
+                            const filterNode = this.audioContext.createBiquadFilter();
+                            
+                            oscillator.connect(filterNode);
+                            filterNode.connect(gainNode);
+                            gainNode.connect(this.audioContext.destination);
+                            
+                            oscillator.type = index === 0 ? 'sine' : 'triangle';
+                            oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+                            
+                            filterNode.type = 'lowpass';
+                            filterNode.frequency.setValueAtTime(1200 - index * 200, this.audioContext.currentTime);
+                            
+                            const baseVolume = this.musicVolume * (index === 0 ? 0.15 : 0.08);
+                            gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+                            gainNode.gain.linearRampToValueAtTime(baseVolume, this.audioContext.currentTime + 0.3);
+                            gainNode.gain.linearRampToValueAtTime(baseVolume * 0.8, this.audioContext.currentTime + duration * 0.8);
+                            gainNode.gain.linearRampToValueAtTime(0, this.audioContext.currentTime + duration);
+                            
+                            oscillator.start(this.audioContext.currentTime);
+                            oscillator.stop(this.audioContext.currentTime + duration);
+                        });
+                    }, delay);
+                };
+                
+                // Slightly slower chord progression with overlapping
+                const playExtendedSequence = () => {
+                    if (currentScreen === 'mainMenu' || currentScreen === 'gameScreen') {
+                        // First phrase: Am - F - C - G (16 seconds, slightly slower)
+                        playChord([220, 262, 330], 0, 3);      // Am chord
+                        playChord([175, 220, 262], 2500, 3);   // F chord (slightly slower overlap)
+                        playChord([262, 330, 392], 5000, 3);   // C chord
+                        playChord([196, 247, 294], 7500, 3);   // G chord
+                        
+                        // Second phrase: Dm - Bb - F - C (16 seconds)
+                        playChord([294, 349, 440], 10000, 3);  // Dm chord
+                        playChord([233, 294, 349], 12500, 3);  // Bb chord
+                        playChord([175, 220, 262], 15000, 3);  // F chord
+                        playChord([262, 330, 392], 17500, 3);  // C chord
+                        
+                        // Add continuous melody lines with moderate rhythm
+                        setTimeout(() => this.playMelodyLine(0), 1200);   // First melody
+                        setTimeout(() => this.playMelodyLine(1), 11200);  // Second melody
+                        
+                        // Add bass line with moderate rhythm
+                        setTimeout(() => this.playBassLine(), 600);
+                    }
+                    setTimeout(playExtendedSequence, 20000); // 20 second cycle for more relaxed feel
+                };
+                
+                playExtendedSequence();
+            }
+            
+            playMelodyLine(variation = 0) {
+                if (!this.audioContext || this.musicVolume === 0) return;
+                
+                const melodyNotes = variation === 0 ? [
+                    // First melody variation - moderate rhythm
+                    { freq: 440, time: 0, duration: 0.5 },    // A4
+                    { freq: 523, time: 0.7, duration: 0.5 },  // C5
+                    { freq: 659, time: 1.4, duration: 0.7 },  // E5
+                    { freq: 523, time: 2.3, duration: 0.5 },  // C5
+                    { freq: 440, time: 3.0, duration: 0.6 },  // A4
+                    { freq: 392, time: 3.8, duration: 0.5 },  // G4
+                    { freq: 349, time: 4.5, duration: 0.6 },  // F4
+                    { freq: 392, time: 5.3, duration: 0.7 },  // G4
+                    { freq: 330, time: 6.2, duration: 0.5 },  // E4
+                    { freq: 294, time: 6.9, duration: 0.6 },  // D4
+                    { freq: 262, time: 7.7, duration: 0.9 },  // C4
+                ] : [
+                    // Second melody variation - moderate rhythm
+                    { freq: 294, time: 0, duration: 0.5 },    // D4
+                    { freq: 349, time: 0.7, duration: 0.5 },  // F4
+                    { freq: 440, time: 1.4, duration: 0.7 },  // A4
+                    { freq: 523, time: 2.3, duration: 0.5 },  // C5
+                    { freq: 440, time: 3.0, duration: 0.6 },  // A4
+                    { freq: 392, time: 3.8, duration: 0.5 },  // G4
+                    { freq: 349, time: 4.5, duration: 0.6 },  // F4
+                    { freq: 330, time: 5.3, duration: 0.7 },  // E4
+                    { freq: 294, time: 6.2, duration: 0.5 },  // D4
+                    { freq: 262, time: 6.9, duration: 1.0 },  // C4
+                ];
+                
+                melodyNotes.forEach(note => {
+                    setTimeout(() => {
+                        if (!this.audioContext || this.musicVolume === 0) return;
+                        
+                        const oscillator = this.audioContext.createOscillator();
+                        const gainNode = this.audioContext.createGain();
+                        const filterNode = this.audioContext.createBiquadFilter();
+                        
+                        oscillator.connect(filterNode);
+                        filterNode.connect(gainNode);
+                        gainNode.connect(this.audioContext.destination);
+                        
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(note.freq, this.audioContext.currentTime);
+                        
+                        filterNode.type = 'lowpass';
+                        filterNode.frequency.setValueAtTime(2000, this.audioContext.currentTime);
+                        filterNode.Q.setValueAtTime(1, this.audioContext.currentTime);
+                        
+                        gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(this.musicVolume * 0.12, this.audioContext.currentTime + 0.03);
+                        gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + note.duration);
+                        
+                        oscillator.start(this.audioContext.currentTime);
+                        oscillator.stop(this.audioContext.currentTime + note.duration);
+                    }, note.time * 1000);
+                });
+            }
+            
+            playBassLine() {
+                if (!this.audioContext || this.musicVolume === 0) return;
+                
+                const bassNotes = [
+                    // Slightly slower bass rhythm - every 1.4 seconds
+                    { freq: 110, time: 0, duration: 1.3 },    // A2
+                    { freq: 110, time: 1.4, duration: 1.3 },  // A2
+                    { freq: 87, time: 2.8, duration: 1.3 },   // F2
+                    { freq: 87, time: 4.2, duration: 1.3 },   // F2
+                    { freq: 131, time: 5.6, duration: 1.3 },  // C3
+                    { freq: 131, time: 7.0, duration: 1.3 },  // C3
+                    { freq: 98, time: 8.4, duration: 1.3 },   // G2
+                    { freq: 98, time: 9.8, duration: 1.3 },   // G2
+                    { freq: 147, time: 11.2, duration: 1.3 }, // D3
+                    { freq: 147, time: 12.6, duration: 1.3 }, // D3
+                    { freq: 117, time: 14.0, duration: 1.3 }, // Bb2
+                    { freq: 117, time: 15.4, duration: 1.3 }, // Bb2
+                    { freq: 87, time: 16.8, duration: 1.3 },  // F2
+                    { freq: 87, time: 18.2, duration: 1.3 },  // F2
+                    { freq: 131, time: 19.6, duration: 1.3 }, // C3
+                    { freq: 131, time: 21.0, duration: 1.3 }, // C3
+                ];
+                
+                bassNotes.forEach(note => {
+                    setTimeout(() => {
+                        if (!this.audioContext || this.musicVolume === 0) return;
+                        
+                        const oscillator = this.audioContext.createOscillator();
+                        const gainNode = this.audioContext.createGain();
+                        const filterNode = this.audioContext.createBiquadFilter();
+                        
+                        oscillator.connect(filterNode);
+                        filterNode.connect(gainNode);
+                        gainNode.connect(this.audioContext.destination);
+                        
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(note.freq, this.audioContext.currentTime);
+                        
+                        filterNode.type = 'lowpass';
+                        filterNode.frequency.setValueAtTime(400, this.audioContext.currentTime);
+                        
+                        gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+                        gainNode.gain.linearRampToValueAtTime(this.musicVolume * 0.15, this.audioContext.currentTime + 0.05);
+                        gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + note.duration);
+                        
+                        oscillator.start(this.audioContext.currentTime);
+                        oscillator.stop(this.audioContext.currentTime + note.duration);
+                    }, note.time * 1000);
+                });
+            }
+            
+            setMusicVolume(volume) {
+                this.musicVolume = volume / 100;
+            }
+            
+            setSfxVolume(volume) {
+                this.sfxVolume = volume / 100;
+            }
+        }
+        
+        const audioManager = new AudioManager();
+        
+        // Initialize demo background
+        function initializeDemo() {
+            const demoCanvas = document.getElementById('demoCanvas');
+            if (demoCanvas) {
+                demoEngine = new DemoGameEngine(demoCanvas);
+                demoEngine.start();
+            }
+        }
+        
+        // Demo Game Engine for background
+        class DemoGameEngine {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.ball = { x: 100, y: 300, vx: 150, vy: -80, radius: 12 };
+                this.obstacles = [];
+                this.stars = [];
+                this.physicsZones = [];
+                this.isRunning = false;
+                this.lastTime = 0;
+                this.setupDemoLevel();
+            }
+            
+            setupDemoLevel() {
+                // Simple demo level with some obstacles
+                this.obstacles = [
+                    { x: 300, y: 200, width: 20, height: 200, type: 'wall' },
+                    { x: 600, y: 100, width: 20, height: 300, type: 'wall' },
+                    { x: 200, y: 450, width: 200, height: 20, type: 'wall' }
+                ];
+                
+                this.stars = [
+                    { x: 800, y: 300, radius: 12, collected: false }
+                ];
+            }
+            
+            start() {
+                this.isRunning = true;
+                this.lastTime = performance.now();
+                this.gameLoop();
+            }
+            
+            stop() {
+                this.isRunning = false;
+            }
+            
+            gameLoop = () => {
+                if (!this.isRunning) return;
+                
+                const currentTime = performance.now();
+                const deltaTime = Math.min((currentTime - this.lastTime) / 1000, 1/30);
+                this.lastTime = currentTime;
+                
+                this.update(deltaTime);
+                this.render();
+                
+                requestAnimationFrame(this.gameLoop);
+            };
+            
+            update(deltaTime) {
+                // Update ball position
+                this.ball.x += this.ball.vx * deltaTime;
+                this.ball.y += this.ball.vy * deltaTime;
+                
+                // Boundary collisions
+                if (this.ball.x < this.ball.radius || this.ball.x > this.canvas.width - this.ball.radius) {
+                    this.ball.vx *= -1;
+                    this.ball.x = Math.max(this.ball.radius, Math.min(this.canvas.width - this.ball.radius, this.ball.x));
+                }
+                
+                if (this.ball.y < this.ball.radius || this.ball.y > this.canvas.height - this.ball.radius) {
+                    this.ball.vy *= -1;
+                    this.ball.y = Math.max(this.ball.radius, Math.min(this.canvas.height - this.ball.radius, this.ball.y));
+                }
+                
+                // Simple obstacle collision
+                for (const obstacle of this.obstacles) {
+                    if (this.ball.x + this.ball.radius > obstacle.x && 
+                        this.ball.x - this.ball.radius < obstacle.x + obstacle.width &&
+                        this.ball.y + this.ball.radius > obstacle.y && 
+                        this.ball.y - this.ball.radius < obstacle.y + obstacle.height) {
+                        
+                        // Simple reflection
+                        if (Math.abs(this.ball.x - (obstacle.x + obstacle.width/2)) > 
+                            Math.abs(this.ball.y - (obstacle.y + obstacle.height/2))) {
+                            this.ball.vx *= -1;
+                        } else {
+                            this.ball.vy *= -1;
+                        }
+                    }
+                }
+                
+                // Randomly add physics zones
+                if (Math.random() < 0.005) {
+                    this.physicsZones.push({
+                        x: Math.random() * (this.canvas.width - 100) + 50,
+                        y: Math.random() * (this.canvas.height - 100) + 50,
+                        radius: 60,
+                        type: ['gravity', 'timeslow', 'boost'][Math.floor(Math.random() * 3)],
+                        life: 3000,
+                        created: performance.now()
+                    });
+                }
+                
+                // Update physics zones
+                this.physicsZones = this.physicsZones.filter(zone => {
+                    return performance.now() - zone.created < zone.life;
+                });
+            }
+            
+            render() {
+                // Clear canvas
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw obstacles
+                this.ctx.fillStyle = '#333';
+                for (const obstacle of this.obstacles) {
+                    this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                }
+                
+                // Draw physics zones
+                for (const zone of this.physicsZones) {
+                    const alpha = Math.max(0, 1 - (performance.now() - zone.created) / zone.life);
+                    if (zone.type === 'gravity') {
+                        this.ctx.fillStyle = `rgba(255, 50, 50, ${alpha * 0.3})`;
+                    } else if (zone.type === 'timeslow') {
+                        this.ctx.fillStyle = `rgba(0, 150, 255, ${alpha * 0.3})`;
+                    } else {
+                        this.ctx.fillStyle = `rgba(150, 50, 255, ${alpha * 0.3})`;
+                    }
+                    
+                    this.ctx.beginPath();
+                    this.ctx.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+                
+                // Draw stars
+                for (const star of this.stars) {
+                    if (!star.collected) {
+                        this.ctx.fillStyle = '#ffff00';
+                        this.ctx.beginPath();
+                        this.ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                }
+                
+                // Draw ball
+                this.ctx.fillStyle = '#ff6b6b';
+                this.ctx.beginPath();
+                this.ctx.arc(this.ball.x, this.ball.y, this.ball.radius, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Draw velocity indicator
+                this.ctx.strokeStyle = '#ffff00';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.ball.x, this.ball.y);
+                this.ctx.lineTo(this.ball.x + this.ball.vx * 0.1, this.ball.y + this.ball.vy * 0.1);
+                this.ctx.stroke();
+            }
+        }
+        
+        // Screen Management
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            currentScreen = screenId;
+            
+            // Apply main menu specific styling
+            if (screenId === 'mainMenu') {
+                document.body.classList.add('main-menu');
+                if (!demoEngine) {
+                    initializeDemo();
+                } else if (!demoEngine.isRunning) {
+                    demoEngine.start();
+                }
+            } else {
+                document.body.classList.remove('main-menu');
+                if (demoEngine) {
+                    demoEngine.stop();
+                }
+            }
+        }
+        
+        function showMainMenu() { 
+            hideVictory(); // Close victory overlay if open
+            
+            // Stop game engine if running
+            if (gameEngine) {
+                gameEngine.stop();
+                gameEngine = null;
+            }
+            
+            showScreen('mainMenu'); 
+        }
+        function showLevelSelect() { 
+            audioManager.playSound('click');
+            hideVictory(); // Close victory overlay if open
+            document.getElementById('pauseOverlay').classList.add('hidden'); // Close pause overlay if open
+            isPaused = false; // Reset pause state
+            
+            // Stop game engine if running
+            if (gameEngine) {
+                gameEngine.stop();
+                gameEngine = null;
+            }
+            
+            showScreen('levelSelect'); 
+        }
+        function showSettings() { 
+            audioManager.playSound('click');
+            showScreen('settings'); 
+        }
+        function showIntroduction() { 
+            audioManager.playSound('click');
+            showScreen('introduction'); 
+        }
+        function showHighScores() { 
+            audioManager.playSound('click');
+            showScreen('highScores'); 
+        }
+        
+        function showCreator() { 
+            audioManager.playSound('click');
+            showScreen('creator'); 
+        }
+        
+        function startLevel(levelNum) {
+            audioManager.playSound('click');
+            currentLevel = levelNum;
+            isPaused = false;
+            totalPausedTime = 0;
+            document.getElementById('pauseOverlay').classList.add('hidden');
+            document.getElementById('currentLevel').textContent = levelNum;
+            showScreen('gameScreen');
+            initializeGame();
+        }
+        
+        function showVictory() {
+            audioManager.playSound('victory');
+            const endTime = performance.now();
+            const totalTime = Math.floor((endTime - gameStartTime) / 1000);
+            const minutes = Math.floor(totalTime / 60);
+            const seconds = totalTime % 60;
+            
+            document.getElementById('completedLevel').textContent = currentLevel;
+            document.getElementById('completionTime').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('victoryOverlay').classList.remove('hidden');
+        }
+        
+        function hideVictory() {
+            document.getElementById('victoryOverlay').classList.add('hidden');
+        }
+        
+        function togglePause() {
+            if (currentScreen !== 'gameScreen' || !gameEngine) return;
+            
+            isPaused = !isPaused;
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            const pauseButton = document.querySelector('.pause-button');
+            
+            if (isPaused) {
+                gameEngine.stop();
+                pauseOverlay.classList.remove('hidden');
+                pauseButton.textContent = '? Resume';
+                pauseStartTime = performance.now();
+            } else {
+                gameEngine.start();
+                pauseOverlay.classList.add('hidden');
+                pauseButton.textContent = '|| Pause';
+                
+                // Adjust game start time to account for pause duration
+                if (pauseStartTime > 0) {
+                    totalPausedTime += performance.now() - pauseStartTime;
+                    gameStartTime += performance.now() - pauseStartTime;
+                }
+            }
+        }
+        
+        function restartLevel() {
+            isPaused = false;
+            totalPausedTime = 0;
+            document.getElementById('pauseOverlay').classList.add('hidden');
+            startLevel(currentLevel);
+        }
+        
+        // Audio control functions
+        function updateMusicVolume(value) {
+            audioManager.setMusicVolume(value);
+            localStorage.setItem('musicVolume', value);
+        }
+        
+        function updateSfxVolume(value) {
+            audioManager.setSfxVolume(value);
+            localStorage.setItem('sfxVolume', value);
+        }
+        
+        // Load saved audio settings
+        function loadAudioSettings() {
+            const savedMusicVolume = localStorage.getItem('musicVolume') || '50';
+            const savedSfxVolume = localStorage.getItem('sfxVolume') || '50';
+            
+            document.getElementById('musicVolume').value = savedMusicVolume;
+            document.getElementById('sfxVolume').value = savedSfxVolume;
+            
+            audioManager.setMusicVolume(savedMusicVolume);
+            audioManager.setSfxVolume(savedSfxVolume);
+        }
+        
+        function nextLevel() {
+            hideVictory();
+            if (currentLevel < 5) {
+                startLevel(currentLevel + 1);
+            } else {
+                showLevelSelect();
+            }
+        }
+        
+        // Game Timer
+        function updateGameTimer() {
+            if (currentScreen === 'gameScreen' && gameStartTime > 0 && !isPaused) {
+                const currentTime = performance.now();
+                const elapsed = Math.floor((currentTime - gameStartTime - totalPausedTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('gameTime').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+        
+        setInterval(updateGameTimer, 1000);
+        
+        // Game Engine (simplified version with level system)
+        class GameEngine {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.componentManager = new ComponentManager();
+                this.zoneManager = new ZoneManager();
+                
+                // Game state
+                this.entities = new Map();
+                this.physicsZones = [];
+                this.obstacles = [];
+                this.stars = [];
+                this.ball = null;
+                this.isRunning = false;
+                this.lastTime = 0;
+                this.initialSpeed = 0;
+                this.starsCollected = 0;
+                
+                this.setupLevel(currentLevel);
+            }
+            
+            setupLevel(levelNum) {
+                this.obstacles = [];
+                this.stars = [];
+                this.starsCollected = 0;
+                
+                if (levelNum === 1) {
+                    this.setupLevel1();
+                } else if (levelNum === 2) {
+                    this.setupLevel2();
+                } else if (levelNum === 3) {
+                    this.setupLevel3();
+                } else if (levelNum === 4) {
+                    this.setupLevel4();
+                } else if (levelNum === 5) {
+                    this.setupLevel5();
+                }
+                
+                document.getElementById('totalStars').textContent = this.stars.length;
+                document.getElementById('starsCollected').textContent = this.starsCollected;
+            }
+            
+            setupLevel1() {
+                // Create C-shaped room in center
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                const roomSize = 200;
+                const wallThickness = 20;
+                
+                // C-shaped walls (top, bottom, left)
+                this.obstacles.push({
+                    x: centerX - roomSize/2,
+                    y: centerY - roomSize/2,
+                    width: roomSize,
+                    height: wallThickness,
+                    type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: centerX - roomSize/2,
+                    y: centerY + roomSize/2 - wallThickness,
+                    width: roomSize,
+                    height: wallThickness,
+                    type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: centerX - roomSize/2,
+                    y: centerY - roomSize/2,
+                    width: wallThickness,
+                    height: roomSize,
+                    type: 'wall'
+                });
+                
+                // Star in the center
+                this.stars.push({
+                    x: centerX,
+                    y: centerY,
+                    radius: 15,
+                    collected: false
+                });
+                
+                // Create ball
+                this.createBall();
+            }
+            
+            setupLevel2() {
+                // Simple L-shaped barrier with two stars
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                const wallThickness = 20;
+                
+                // Simple L-shaped wall
+                this.obstacles.push({
+                    x: centerX - 50, y: centerY - 80,
+                    width: wallThickness, height: 160, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: centerX - 50, y: centerY + 60,
+                    width: 120, height: wallThickness, type: 'wall'
+                });
+                
+                // Two stars - one on each side of the L
+                this.stars.push({
+                    x: centerX - 100, y: centerY,
+                    radius: 12, collected: false
+                });
+                this.stars.push({
+                    x: centerX + 50, y: centerY + 20,
+                    radius: 12, collected: false
+                });
+                
+                this.createBall();
+            }
+            
+            setupLevel3() {
+                // Simple cross-shaped barrier with three stars
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                const wallThickness = 20;
+                
+                // Cross-shaped walls
+                this.obstacles.push({
+                    x: centerX - wallThickness/2, y: centerY - 100,
+                    width: wallThickness, height: 80, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: centerX - wallThickness/2, y: centerY + 20,
+                    width: wallThickness, height: 80, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: centerX - 100, y: centerY - wallThickness/2,
+                    width: 80, height: wallThickness, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: centerX + 20, y: centerY - wallThickness/2,
+                    width: 80, height: wallThickness, type: 'wall'
+                });
+                
+                // Four stars in all four quadrants
+                this.stars.push({
+                    x: centerX - 60, y: centerY - 60,
+                    radius: 10, collected: false
+                });
+                this.stars.push({
+                    x: centerX + 60, y: centerY - 60,
+                    radius: 10, collected: false
+                });
+                this.stars.push({
+                    x: centerX - 60, y: centerY + 60,
+                    radius: 10, collected: false
+                });
+                this.stars.push({
+                    x: centerX + 60, y: centerY + 60,
+                    radius: 10, collected: false
+                });
+                
+                this.createBall();
+            }
+            
+            setupLevel4() {
+                // Tank Battle style maze with block patterns and strategic openings
+                const blockSize = 40; // Standard block size like in tank games
+                const wallThickness = 20;
+                
+                // Create scattered block formations like in tank battle maps
+                // Top area - scattered defensive positions
+                this.obstacles.push({
+                    x: 80, y: 80, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 120, y: 80, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 80, y: 120, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: 280, y: 60, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 320, y: 60, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 360, y: 60, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 320, y: 100, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: 600, y: 80, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 640, y: 80, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 680, y: 80, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 640, y: 120, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: 850, y: 100, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 890, y: 100, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                // Middle area - central fortress-like structure
+                this.obstacles.push({
+                    x: 200, y: 200, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 240, y: 200, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 280, y: 200, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 200, y: 240, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 280, y: 240, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 200, y: 280, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 240, y: 280, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 280, y: 280, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                // Right side defensive line
+                this.obstacles.push({
+                    x: 500, y: 180, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 500, y: 220, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 500, y: 260, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 500, y: 300, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: 580, y: 200, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 620, y: 200, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 580, y: 280, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 620, y: 280, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                // Left side scattered blocks
+                this.obstacles.push({
+                    x: 60, y: 260, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 100, y: 300, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 140, y: 340, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                // Bottom area - final approach obstacles
+                this.obstacles.push({
+                    x: 80, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 120, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 160, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 120, y: 460, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: 300, y: 400, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 340, y: 400, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 380, y: 400, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 340, y: 440, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: 500, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 540, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 520, y: 460, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                // Bottom right corner - final defensive position
+                this.obstacles.push({
+                    x: 720, y: 380, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 760, y: 380, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 800, y: 380, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 720, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 800, y: 420, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 720, y: 460, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 760, y: 460, width: blockSize, height: blockSize, type: 'wall'
+                });
+                this.obstacles.push({
+                    x: 800, y: 460, width: blockSize, height: blockSize, type: 'wall'
+                });
+                
+                // Star positioned in an open area away from walls
+                this.stars.push({
+                    x: 900, y: 500,
+                    radius: 12, collected: false
+                });
+                
+                this.createBall();
+            }
+            
+            setupLevel5() {
+                // Level 5: C-shaped room with breakable wall entrance
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                const roomSize = 200;
+                const wallThickness = 20;
+                
+                // C-shaped room - three solid walls (top, bottom, left)
+                this.obstacles.push({
+                    x: centerX - roomSize/2,
+                    y: centerY - roomSize/2,
+                    width: roomSize,
+                    height: wallThickness,
+                    type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: centerX - roomSize/2,
+                    y: centerY + roomSize/2 - wallThickness,
+                    width: roomSize,
+                    height: wallThickness,
+                    type: 'wall'
+                });
+                
+                this.obstacles.push({
+                    x: centerX - roomSize/2,
+                    y: centerY - roomSize/2,
+                    width: wallThickness,
+                    height: roomSize,
+                    type: 'wall'
+                });
+                
+                // Fourth wall - breakable orange wall (requires speed > 300 to break)
+                this.obstacles.push({
+                    x: centerX + roomSize/2 - wallThickness,
+                    y: centerY - roomSize/2,
+                    width: wallThickness,
+                    height: roomSize,
+                    type: 'breakable',
+                    minSpeed: 300,
+                    broken: false
+                });
+                
+                // Star in the center of the room
+                this.stars.push({
+                    x: centerX,
+                    y: centerY,
+                    radius: 15,
+                    collected: false
+                });
+                
+                this.createBall();
+            }
+            
+            createBall() {
+                this.ball = Entity.create();
+                this.entities.set(this.ball.id, this.ball);
+                
+                this.componentManager.addComponent(this.ball.id, {
+                    type: 'Transform',
+                    position: new Vector2(50, 50),
+                    rotation: 0,
+                    scale: Vector2.one()
+                });
+                
+                this.componentManager.addComponent(this.ball.id, {
+                    type: 'RigidBody',
+                    mass: 1.0,
+                    velocity: new Vector2(200, -100),
+                    angularVelocity: 0,
+                    material: { 
+                        friction: 0.0,
+                        restitution: 1.0,
+                        density: 1.0
+                    }
+                });
+                
+                this.componentManager.addComponent(this.ball.id, {
+                    type: 'Renderable',
+                    color: '#ff6b6b',
+                    strokeColor: '#ffffff',
+                    strokeWidth: 2,
+                    opacity: 1.0,
+                    visible: true,
+                    layer: 1
+                });
+                
+                this.initialSpeed = new Vector2(200, -100).length();
+            }
+            
+            start() {
+                this.isRunning = true;
+                this.lastTime = performance.now();
+                gameStartTime = this.lastTime;
+                this.gameLoop();
+            }
+            
+            stop() {
+                this.isRunning = false;
+            }
+            
+            gameLoop = () => {
+                if (!this.isRunning) return;
+                
+                const currentTime = performance.now();
+                const deltaTime = Math.min((currentTime - this.lastTime) / 1000, 1/30);
+                this.lastTime = currentTime;
+                
+                this.update(deltaTime);
+                this.render();
+                
+                requestAnimationFrame(this.gameLoop);
+            };
+            
+            update(deltaTime) {
+                // Update physics zones
+                this.physicsZones = this.physicsZones.filter(zone => {
+                    zone.update(deltaTime);
+                    return zone.active;
+                });
+                
+                // Update ball physics
+                if (this.ball) {
+                    const transform = this.componentManager.getComponent(this.ball.id, 'Transform');
+                    const rigidBody = this.componentManager.getComponent(this.ball.id, 'RigidBody');
+                    
+                    if (transform && rigidBody) {
+                        let gravity = new Vector2(0, 0);
+                        let timeScale = 1.0;
+                        let isInTimeSlow = false;
+                        
+                        // Check for time slow effect
+                        for (const zone of this.physicsZones) {
+                            if (zone.effectType === 'timeslow' && zone.contains(transform.position)) {
+                                timeScale = zone.parameters.timeScale || 0.2;
+                                isInTimeSlow = true;
+                                break;
+                            }
+                        }
+                        
+                        // Apply other effects
+                        for (const zone of this.physicsZones) {
+                            if (zone.effectType === 'gravity' && zone.contains(transform.position)) {
+                                const currentSpeed = rigidBody.velocity.length();
+                                const direction = zone.center.subtract(transform.position);
+                                const distance = direction.length();
+                                
+                                if (distance > 0) {
+                                    const normalizedDirection = direction.normalize();
+                                    const baseStrength = zone.parameters.strength || 800;
+                                    
+                                    let speedFactor = 1.0;
+                                    if (currentSpeed > 300) {
+                                        speedFactor = Math.max(0.3, 300 / currentSpeed);
+                                    }
+                                    
+                                    if (isInTimeSlow) {
+                                        speedFactor *= 5.0;
+                                    }
+                                    
+                                    const effectiveStrength = baseStrength * speedFactor;
+                                    const attractionForce = effectiveStrength / (distance * 0.05 + 1);
+                                    gravity = gravity.add(normalizedDirection.multiply(attractionForce));
+                                }
+                            } else if (zone.effectType === 'boost' && zone.contains(transform.position)) {
+                                if (!zone.hasBoostApplied) {
+                                    const boostMultiplier = zone.parameters.boostMultiplier || 3.0;
+                                    rigidBody.velocity = rigidBody.velocity.multiply(boostMultiplier);
+                                    zone.hasBoostApplied = true;
+                                }
+                            }
+                        }
+                        
+                        // Apply physics
+                        const scaledDelta = deltaTime * timeScale;
+                        rigidBody.velocity = rigidBody.velocity.add(gravity.multiply(scaledDelta));
+                        transform.position = transform.position.add(rigidBody.velocity.multiply(scaledDelta));
+                        
+                        // Boundary collisions
+                        this.handleBoundaryCollisions(transform, rigidBody);
+                        
+                        // Obstacle collisions
+                        this.handleObstacleCollisions(transform, rigidBody);
+                        
+                        // Star collection
+                        this.checkStarCollection(transform);
+                    }
+                }
+            }
+            
+            handleBoundaryCollisions(transform, rigidBody) {
+                if (transform.position.x < 20 || transform.position.x > this.canvas.width - 20) {
+                    rigidBody.velocity.x *= -1.0;
+                    transform.position.x = Math.max(20, Math.min(this.canvas.width - 20, transform.position.x));
+                    this.applySpeedLoss(rigidBody);
+                    audioManager.playSound('bounce');
+                }
+                
+                if (transform.position.y < 20 || transform.position.y > this.canvas.height - 20) {
+                    rigidBody.velocity.y *= -1.0;
+                    transform.position.y = Math.max(20, Math.min(this.canvas.height - 20, transform.position.y));
+                    this.applySpeedLoss(rigidBody);
+                    audioManager.playSound('bounce');
+                }
+            }
+            
+            handleObstacleCollisions(transform, rigidBody) {
+                const ballRadius = 12;
+                const currentSpeed = rigidBody.velocity.length();
+                
+                for (let i = this.obstacles.length - 1; i >= 0; i--) {
+                    const obstacle = this.obstacles[i];
+                    
+                    if (obstacle.type === 'wall' || (obstacle.type === 'breakable' && !obstacle.broken)) {
+                        // Simple AABB collision detection
+                        const ballLeft = transform.position.x - ballRadius;
+                        const ballRight = transform.position.x + ballRadius;
+                        const ballTop = transform.position.y - ballRadius;
+                        const ballBottom = transform.position.y + ballRadius;
+                        
+                        if (ballRight > obstacle.x && ballLeft < obstacle.x + obstacle.width &&
+                            ballBottom > obstacle.y && ballTop < obstacle.y + obstacle.height) {
+                            
+                            // Check if this is a breakable wall
+                            if (obstacle.type === 'breakable' && !obstacle.broken) {
+                                if (currentSpeed >= obstacle.minSpeed) {
+                                    // Break the wall!
+                                    obstacle.broken = true;
+                                    audioManager.playSound('wall_break');
+                                    console.log(`Wall broken! Speed: ${currentSpeed}, Required: ${obstacle.minSpeed}`);
+                                    continue; // Don't reflect, ball passes through
+                                }
+                            }
+                            
+                            // Determine collision side and reflect
+                            const overlapLeft = ballRight - obstacle.x;
+                            const overlapRight = (obstacle.x + obstacle.width) - ballLeft;
+                            const overlapTop = ballBottom - obstacle.y;
+                            const overlapBottom = (obstacle.y + obstacle.height) - ballTop;
+                            
+                            const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+                            
+                            if (minOverlap === overlapLeft || minOverlap === overlapRight) {
+                                rigidBody.velocity.x *= -1.0;
+                            } else {
+                                rigidBody.velocity.y *= -1.0;
+                            }
+                            
+                            audioManager.playSound('bounce');
+                            
+                            // No speed loss for obstacle collisions (as requested)
+                        }
+                    } else if (obstacle.type === 'boost_zone') {
+                        // Speed boost zones
+                        const ballLeft = transform.position.x - ballRadius;
+                        const ballRight = transform.position.x + ballRadius;
+                        const ballTop = transform.position.y - ballRadius;
+                        const ballBottom = transform.position.y + ballRadius;
+                        
+                        if (ballRight > obstacle.x && ballLeft < obstacle.x + obstacle.width &&
+                            ballBottom > obstacle.y && ballTop < obstacle.y + obstacle.height) {
+                            
+                            if (!obstacle.activated) {
+                                // Boost the ball speed
+                                const boostMultiplier = 1.5;
+                                rigidBody.velocity = rigidBody.velocity.multiply(boostMultiplier);
+                                obstacle.activated = true;
+                                
+                                // Reset activation after a delay
+                                setTimeout(() => {
+                                    obstacle.activated = false;
+                                }, 2000);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            applySpeedLoss(rigidBody) {
+                const currentSpeed = rigidBody.velocity.length();
+                const newSpeed = Math.max(currentSpeed * 0.9, this.initialSpeed);
+                if (currentSpeed > 0) {
+                    const speedRatio = newSpeed / currentSpeed;
+                    rigidBody.velocity = rigidBody.velocity.multiply(speedRatio);
+                }
+            }
+            
+            checkStarCollection(transform) {
+                for (const star of this.stars) {
+                    if (!star.collected) {
+                        const distance = Math.sqrt(
+                            Math.pow(transform.position.x - star.x, 2) + 
+                            Math.pow(transform.position.y - star.y, 2)
+                        );
+                        
+                        if (distance < star.radius + 12) { // Ball radius is 12
+                            star.collected = true;
+                            this.starsCollected++;
+                            audioManager.playSound('collect');
+                            document.getElementById('starsCollected').textContent = this.starsCollected;
+                            
+                            // Check victory condition
+                            if (this.starsCollected >= this.stars.length) {
+                                setTimeout(() => {
+                                    this.stop();
+                                    // Only show victory if still in game screen
+                                    if (currentScreen === 'gameScreen') {
+                                        showVictory();
+                                    }
+                                }, 500);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            render() {
+                // Clear canvas
+                this.ctx.fillStyle = '#000011';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw obstacles
+                for (const obstacle of this.obstacles) {
+                    if (obstacle.type === 'wall') {
+                        this.ctx.fillStyle = '#666666';
+                        this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                    } else if (obstacle.type === 'breakable' && !obstacle.broken) {
+                        // Breakable walls - orange color with speed requirement text
+                        this.ctx.fillStyle = '#ff8800';
+                        this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                        
+                        // Draw speed requirement
+                        this.ctx.fillStyle = '#ffffff';
+                        this.ctx.font = '10px Arial';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.fillText(obstacle.minSpeed.toString(), 
+                            obstacle.x + obstacle.width/2, 
+                            obstacle.y + obstacle.height/2 + 3);
+                    } else if (obstacle.type === 'boost_zone') {
+                        // Speed boost zones - green with transparency
+                        this.ctx.fillStyle = obstacle.activated ? 'rgba(0, 255, 0, 0.3)' : 'rgba(0, 255, 0, 0.6)';
+                        this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                        
+                        // Draw boost indicator
+                        this.ctx.fillStyle = '#ffffff';
+                        this.ctx.font = '12px Arial';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.fillText('BOOST', 
+                            obstacle.x + obstacle.width/2, 
+                            obstacle.y + obstacle.height/2 + 4);
+                    }
+                }
+                
+                // Draw stars
+                for (const star of this.stars) {
+                    if (!star.collected) {
+                        this.ctx.fillStyle = '#ffff00';
+                        this.ctx.strokeStyle = '#ffffff';
+                        this.ctx.lineWidth = 2;
+                        
+                        // Draw star shape
+                        this.drawStar(star.x, star.y, star.radius);
+                    }
+                }
+                
+                // Draw physics zones
+                for (const zone of this.physicsZones) {
+                    this.ctx.fillStyle = zone.getVisualColor();
+                    this.ctx.beginPath();
+                    this.ctx.arc(zone.center.x, zone.center.y, zone.radius, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    this.ctx.strokeStyle = zone.getVisualColor().replace('0.4', '0.8');
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+                    
+                    // Zone label
+                    this.ctx.fillStyle = '#ffffff';
+                    this.ctx.font = '14px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    this.ctx.fillText(zone.getDisplayName(), zone.center.x, zone.center.y);
+                    
+                    // Lifetime indicator
+                    const elapsed = performance.now() - zone.creationTime;
+                    const remaining = Math.max(0, (zone.duration - elapsed) / 1000);
+                    this.ctx.font = '12px Arial';
+                    this.ctx.fillText(remaining.toFixed(1) + 's', zone.center.x, zone.center.y + 20);
+                }
+                
+                // Draw ball
+                if (this.ball) {
+                    const transform = this.componentManager.getComponent(this.ball.id, 'Transform');
+                    const renderable = this.componentManager.getComponent(this.ball.id, 'Renderable');
+                    
+                    if (transform && renderable && renderable.visible) {
+                        this.ctx.fillStyle = renderable.color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(transform.position.x, transform.position.y, 12, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        if (renderable.strokeColor) {
+                            this.ctx.strokeStyle = renderable.strokeColor;
+                            this.ctx.lineWidth = renderable.strokeWidth;
+                            this.ctx.stroke();
+                        }
+                        
+                        // Velocity indicator
+                        const rigidBody = this.componentManager.getComponent(this.ball.id, 'RigidBody');
+                        if (rigidBody) {
+                            const vel = rigidBody.velocity.multiply(0.1);
+                            this.ctx.strokeStyle = '#ffff00';
+                            this.ctx.lineWidth = 2;
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(transform.position.x, transform.position.y);
+                            this.ctx.lineTo(transform.position.x + vel.x, transform.position.y + vel.y);
+                            this.ctx.stroke();
+                        }
+                    }
+                }
+                
+                // Draw UI
+                this.drawGameUI();
+            }
+            
+            drawStar(x, y, radius) {
+                const spikes = 5;
+                const outerRadius = radius;
+                const innerRadius = radius * 0.4;
+                
+                this.ctx.beginPath();
+                for (let i = 0; i < spikes * 2; i++) {
+                    const angle = (i * Math.PI) / spikes;
+                    const r = i % 2 === 0 ? outerRadius : innerRadius;
+                    const px = x + Math.cos(angle) * r;
+                    const py = y + Math.sin(angle) * r;
+                    
+                    if (i === 0) {
+                        this.ctx.moveTo(px, py);
+                    } else {
+                        this.ctx.lineTo(px, py);
+                    }
+                }
+                this.ctx.closePath();
+                this.ctx.fill();
+                this.ctx.stroke();
+            }
+            
+            drawGameUI() {
+                // Zone selection UI
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.font = '16px Arial';
+                this.ctx.textAlign = 'left';
+                this.ctx.textBaseline = 'top';
+                
+                const selectedType = this.zoneManager.selectedZoneType;
+                
+                this.ctx.fillStyle = selectedType === 'timeslow' ? '#ffff00' : '#ffffff';
+                this.ctx.fillText('[1] Time Slow Field', 20, 80);
+                
+                this.ctx.fillStyle = selectedType === 'gravity' ? '#ffff00' : '#ffffff';
+                this.ctx.fillText('[2] Gravity Field', 20, 105);
+                
+                this.ctx.fillStyle = selectedType === 'boost' ? '#ffff00' : '#ffffff';
+                this.ctx.fillText('[3] Boost Field', 20, 130);
+                
+                // Cooldown indicators
+                this.ctx.font = '12px Arial';
+                const timeslowCooldown = this.zoneManager.getRemainingCooldown('timeslow');
+                const gravityCooldown = this.zoneManager.getRemainingCooldown('gravity');
+                const boostCooldown = this.zoneManager.getRemainingCooldown('boost');
+                
+                this.ctx.fillStyle = timeslowCooldown > 0 ? '#ff6666' : '#66ff66';
+                this.ctx.fillText(timeslowCooldown > 0 ? 'CD: ' + (timeslowCooldown / 1000).toFixed(1) + 's' : 'READY', 180, 85);
+                
+                this.ctx.fillStyle = gravityCooldown > 0 ? '#ff6666' : '#66ff66';
+                this.ctx.fillText(gravityCooldown > 0 ? 'CD: ' + (gravityCooldown / 1000).toFixed(1) + 's' : 'READY', 180, 110);
+                
+                this.ctx.fillStyle = boostCooldown > 0 ? '#ff6666' : '#66ff66';
+                this.ctx.fillText(boostCooldown > 0 ? 'CD: ' + (boostCooldown / 1000).toFixed(1) + 's' : 'READY', 180, 135);
+                
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.fillText('Selected: ' + selectedType.toUpperCase(), 20, 155);
+            }
+            
+            createPhysicsZone(position) {
+                const zone = this.zoneManager.createZone(position);
+                if (zone) {
+                    this.physicsZones.push(zone);
+                    
+                    // Play different sounds for different field types
+                    switch(zone.effectType) {
+                        case 'timeslow':
+                            audioManager.playSound('field_time');
+                            break;
+                        case 'gravity':
+                            audioManager.playSound('field_gravity');
+                            break;
+                        case 'boost':
+                            audioManager.playSound('field_boost');
+                            break;
+                        default:
+                            audioManager.playSound('field_time');
+                    }
+                    
+                    return true;
+                }
+                return false;
+            }
+            
+            selectZoneType(zoneType) {
+                return this.zoneManager.selectZoneType(zoneType);
+            }
+        }
+        
+        // Include all the necessary classes from the original game
+        // (Vector2, Entity, ComponentManager, PhysicsZone, ZoneManager)
+        
+        // 2D Vector Math Class
+        class Vector2 {
+            constructor(x = 0, y = 0) {
+                this.x = x;
+                this.y = y;
+            }
+            
+            static zero() { return new Vector2(0, 0); }
+            static one() { return new Vector2(1, 1); }
+            
+            add(other) { return new Vector2(this.x + other.x, this.y + other.y); }
+            subtract(other) { return new Vector2(this.x - other.x, this.y - other.y); }
+            multiply(scalar) { return new Vector2(this.x * scalar, this.y * scalar); }
+            
+            length() { return Math.sqrt(this.x * this.x + this.y * this.y); }
+            normalize() {
+                const len = this.length();
+                return len === 0 ? Vector2.zero() : new Vector2(this.x / len, this.y / len);
+            }
+            
+            clone() { return new Vector2(this.x, this.y); }
+        }
+        
+        // Entity-Component-System Architecture
+        class Entity {
+            static nextId = 1;
+            
+            constructor() {
+                this.id = Entity.nextId++;
+            }
+            
+            static create() {
+                return new Entity();
+            }
+        }
+        
+        class ComponentManager {
+            constructor() {
+                this.components = new Map();
+            }
+            
+            addComponent(entityId, component) {
+                const componentType = component.type;
+                if (!this.components.has(componentType)) {
+                    this.components.set(componentType, new Map());
+                }
+                this.components.get(componentType).set(entityId, component);
+            }
+            
+            getComponent(entityId, componentType) {
+                const componentMap = this.components.get(componentType);
+                return componentMap ? componentMap.get(entityId) : undefined;
+            }
+            
+            hasComponent(entityId, componentType) {
+                const componentMap = this.components.get(componentType);
+                return componentMap ? componentMap.has(entityId) : false;
+            }
+            
+            getEntitiesWithComponent(componentType) {
+                const componentMap = this.components.get(componentType);
+                return componentMap ? Array.from(componentMap.keys()) : [];
+            }
+        }
+        
+        // Physics Zone System
+        class PhysicsZone {
+            constructor(center, radius, effectType, parameters) {
+                this.center = center;
+                this.radius = radius;
+                this.effectType = effectType;
+                this.parameters = parameters;
+                this.creationTime = performance.now();
+                this.duration = parameters.duration || 5000;
+                this.active = true;
+            }
+            
+            contains(position) {
+                return this.center.subtract(position).length() <= this.radius;
+            }
+            
+            update(deltaTime) {
+                const elapsed = performance.now() - this.creationTime;
+                if (elapsed > this.duration) {
+                    this.active = false;
+                }
+            }
+            
+            getVisualColor() {
+                switch (this.effectType) {
+                    case 'gravity': return 'rgba(255, 50, 50, 0.4)';
+                    case 'timeslow': return 'rgba(0, 150, 255, 0.4)';
+                    case 'boost': return 'rgba(150, 50, 255, 0.4)';
+                    default: return 'rgba(255, 255, 255, 0.2)';
+                }
+            }
+            
+            getDisplayName() {
+                switch (this.effectType) {
+                    case 'gravity': return 'GRAVITY';
+                    case 'timeslow': return 'TIME SLOW';
+                    case 'boost': return 'BOOST';
+                    default: return 'UNKNOWN';
+                }
+            }
+        }
+        
+        // Zone Management System
+        class ZoneManager {
+            constructor() {
+                this.selectedZoneType = 'gravity';
+                this.cooldowns = {
+                    gravity: { duration: 3000, lastUsed: -3000 },
+                    timeslow: { duration: 1000, lastUsed: -1000 },
+                    boost: { duration: 5000, lastUsed: -5000 }
+                };
+                this.zoneDurations = {
+                    gravity: 5000,
+                    timeslow: 5000,  // 5 second duration
+                    boost: 1000
+                };
+            }
+            
+            selectZoneType(zoneType) {
+                this.selectedZoneType = zoneType;
+                return true;
+            }
+            
+            isZoneAvailable(zoneType) {
+                const cooldown = this.cooldowns[zoneType];
+                const elapsed = performance.now() - cooldown.lastUsed;
+                return elapsed >= cooldown.duration;
+            }
+            
+            getRemainingCooldown(zoneType) {
+                const cooldown = this.cooldowns[zoneType];
+                const elapsed = performance.now() - cooldown.lastUsed;
+                return Math.max(0, cooldown.duration - elapsed);
+            }
+            
+            createZone(position) {
+                if (!this.isZoneAvailable(this.selectedZoneType)) {
+                    return null;
+                }
+                
+                this.cooldowns[this.selectedZoneType].lastUsed = performance.now();
+                
+                const parameters = { duration: this.zoneDurations[this.selectedZoneType] };
+                let radius = 80;
+                
+                switch (this.selectedZoneType) {
+                    case 'gravity':
+                        parameters.strength = 800;
+                        radius = 100;
+                        break;
+                    case 'timeslow':
+                        parameters.timeScale = 0.2;
+                        radius = 80;
+                        break;
+                    case 'boost':
+                        parameters.boostMultiplier = 3.0;
+                        radius = 90;
+                        break;
+                }
+                
+                return new PhysicsZone(position, radius, this.selectedZoneType, parameters);
+            }
+        }
+        
+        // Game Initialization
+        function initializeGame() {
+            const canvas = document.getElementById('gameCanvas');
+            gameEngine = new GameEngine(canvas);
+            
+            // Mouse click events
+            canvas.addEventListener('click', (event) => {
+                if (isPaused) return; // Don't allow interactions when paused
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
+                
+                gameEngine.createPhysicsZone(new Vector2(x, y));
+            });
+            
+            // Keyboard control events
+            document.addEventListener('keydown', (event) => {
+                if (currentScreen !== 'gameScreen') return;
+                
+                switch (event.code) {
+                    case 'Digit1':
+                        event.preventDefault();
+                        if (!isPaused) gameEngine.selectZoneType('timeslow');
+                        break;
+                    case 'Digit2':
+                        event.preventDefault();
+                        if (!isPaused) gameEngine.selectZoneType('gravity');
+                        break;
+                    case 'Digit3':
+                        event.preventDefault();
+                        if (!isPaused) gameEngine.selectZoneType('boost');
+                        break;
+                    case 'Space':
+                        event.preventDefault();
+                        if (!isPaused) {
+                            if (gameEngine.isRunning) {
+                                gameEngine.stop();
+                            } else {
+                                gameEngine.start();
+                            }
+                        }
+                        break;
+                    case 'KeyR':
+                        event.preventDefault();
+                        if (!isPaused) {
+                            initializeGame();
+                        }
+                        break;
+                    case 'Escape':
+                        event.preventDefault();
+                        togglePause();
+                        break;
+                }
+            });
+            
+            gameEngine.start();
+        }
+        
+        // Initialize demo when page loads
+        window.addEventListener('load', () => {
+            // Apply main menu styling on first load
+            document.body.classList.add('main-menu');
+            initializeDemo();
+            loadAudioSettings();
+        });
+    </script>
+</body>
+</html>
